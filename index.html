@@ -581,6 +581,7 @@ input[type=date],input[type=time]{min-height:40px}
 .obdots span.on{background:var(--amber)}
 .obh{font-weight:800;font-size:22px;text-transform:uppercase;letter-spacing:.04em;margin:4px 0 14px}
 .obl{font-size:var(--fs-label);letter-spacing:.07em;color:var(--faint);margin:16px 0 8px;text-transform:uppercase}
+.idots{display:inline-flex;gap:2px;vertical-align:middle;margin-right:2px}.idots i{width:6px;height:6px;border-radius:50%;background:var(--rule2)}.idots i.on{background:var(--amber)}
 .startopt.sel{border-color:var(--amber);background:var(--banner-amber-bg)}
 .sect.fold{width:100%;text-align:left;cursor:pointer;margin:6px 0 -3px;padding:14px 0}      /* same spacing as a plain .sect, but the whole 41px band is the tap target (was 13px) */
 .sect.fold .chev{color:var(--faint)}
@@ -754,6 +755,7 @@ body.lock{overflow:hidden}
 <script src="foods-db.js"></script>
 <script src="exercises-db.js"></script>
 <script src="quotes-db.js"></script>
+<script src="programs-db.js"></script>
 <script>
 /* ==========================================================================
    FORGE — self-construction program. Single file, no dependencies.
@@ -1984,21 +1986,52 @@ const D9 = { id:'d9', short:'THU', type:'engine', dur:75, title:'Fight Engine',
 const DOWSH=['MON','TUE','WED','THU','FRI','SAT','SUN'];
 /* ---------------------------------------------------- training programs -- */
 const PROGRAMS = {
-  standard:{ n:'Forge Standard', d:'3 lifts + striking + BJJ + craft. The balanced default — strength, combat, and skills advance together.' },
-  builder:{ n:'Forge Builder', d:'4 lifting days for maximum physique progress. Striking stays weekly; BJJ drops out of the rotation to make room — swap it back in on any day with the ⇄ button on Today if you still want mat time.' },
-  fighter:{ n:'Forge Fighter', d:'Two combat days plus fight conditioning. Three heavy lifts survive as the strength anchor. For when the fighting matters most.' },
+  standard:{ g:'combat', i:3, n:'Forge Standard', d:'3 lifts + striking + BJJ + craft. The balanced default — strength, combat, and skills advance together.' },
+  builder:{ g:'combat', i:4, n:'Forge Builder', d:'4 lifting days for maximum physique progress. Striking stays weekly; BJJ drops out of the rotation to make room — swap it back in on any day with the ⇄ button on Today if you still want mat time.' },
+  fighter:{ g:'combat', i:4, n:'Forge Fighter', d:'Two combat days plus fight conditioning. Three heavy lifts survive as the strength anchor. For when the fighting matters most.' },
 };
 const WEEKS = {
   standard: WEEK_STD,
   builder:  [0,2,1,4,'D8',5,6].map((x,i)=>({...(x==='D8'?D8:WEEK_STD[x]), short:DOWSH[i]})),
   fighter:  [0,1,3,'D9',2,5,6].map((x,i)=>({...(x==='D9'?D9:WEEK_STD[x]), short:DOWSH[i]})),
 };
+/* the pre-built library (programs-db.js) becomes ordinary weeks: one block per exercise, each with a library set log (BLOCKLIB) */
+const REST_DAY = { id:'rest', type:'recover', dur:30, title:'Rest day',
+  aim:'Recovery is where training turns into results. Move a little, sleep a lot.',
+  blocks:[
+   {id:'rest_a',l:'Easy walk — 20-30 min',d:'Optional. Conversational pace, outside if you can.',steps:['Easy enough to talk the whole time. It helps soreness more than lying still does.']},
+   {id:'rest_b',l:'Mobility — 10 min',d:'Hips, upper back, ankles',steps:['Deep squat hold 1 min','Couch stretch 1 min/side','Thoracic rotations x10/side','Hang from a bar 30 s if you have one']}]};
+const PROG_WARM = ['5 min easy cardio: bike, rower, brisk walk or jump rope.','Dynamic moves: leg swings, arm circles, hip circles, 10 each.',
+  'Two or three lighter ramp-up sets of the first exercise before the work sets.'];
+const restLine = sch => { const r=+((/x\s*(\d+)/.exec(sch)||[])[1]);
+  return !r ? 'Rest as long as it takes to make every set or round count.' : r<=5 ? 'Rest 2-3 min between sets.' : r<=12 ? 'Rest 90 s to 2 min between sets.' : 'Rest about 60 s between sets.'; };
+for (const P of (typeof PROGLIB!=='undefined'?PROGLIB:[])){
+  const defs={};
+  for (const [dk,D] of Object.entries(P.days)){
+    const id=`${P.k}_${dk}`, blocks=[];
+    if (D.type!=='recover') blocks.push({id:id+'_w',l:'Warm-up — 8 min',d:'Raise the temperature, then ramp up',steps:PROG_WARM});
+    D.x.forEach((x,i)=>{
+      const [n0,sch='',cue=''] = x.split('|'), txt=n0[0]==='~', n=txt?n0.slice(1):n0, bid=`${id}_${i}`;
+      blocks.push(txt ? {id:bid,l:`${n} — ${sch}`,d:cue}
+                      : {id:bid,l:`${n} — ${sch}`,d:cue,steps:[P.rest||restLine(sch)],prog:P.prog});
+      if (!txt) BLOCKLIB[bid]=[n];
+    });
+    defs[dk]={id,type:D.type,dur:D.dur,title:D.t,aim:D.aim,met:D.met,blocks};
+  }
+  WEEKS[P.k]=[...P.wk].map((c,i)=>({...(c==='-'?REST_DAY:defs[c]),short:DOWSH[i]}));
+  PROGRAMS[P.k]={n:P.n,d:P.d,why:P.why,g:P.g,i:P.i};
+}
+const PROG_FOCUS = [['combat','Combat'],['start','Beginner + busy'],['muscle','Build muscle'],['strength','Strength + power'],
+  ['lean','Fat loss + conditioning'],['athlete','Athletic + hybrid'],['home','Home / no gym']];
+const PROG_INT = ['','Easy','Moderate','Challenging','Hard','Extreme'];
+const progDays = k => (WEEKS[k]||[]).filter(d=>d.id!=='rest').length;
+const progMin = k => { const w=(WEEKS[k]||[]).filter(d=>d.id!=='rest'); return w.length?Math.round(w.reduce((a,d)=>a+d.dur,0)/w.length/5)*5:0; };
 let WEEK = WEEK_STD;
 /* every workout definition that exists anywhere, keyed by its stable id — used to resolve a
    per-date swap by id rather than by array position, so a swap made under one program still
    means the same workout after switching to a different program (whose WEEK array orders and
    even length can differ in what each position holds). */
-const ALLDAYS = Object.fromEntries([...WEEK_STD,D8,D9].map(d=>[d.id,d]));
+const ALLDAYS = Object.fromEntries([...Object.values(WEEKS).flat(),...WEEK_STD,D8,D9].map(d=>[d.id,d]));
 
 
 /* ================================================================ state == */
@@ -2333,7 +2366,7 @@ function dayActivity(k){
     const plan=buildDay(k), e=plan.entries.find(x=>x.id==='train'), t=plan.def.type;
     let m=e?e.e-e.s:0; if (t==='strike'||t==='ground'||t==='engine') m=take(m);
     m*=injFrac(plan.def);                                              // blocks an injury rules out cost nothing
-    add(plan.def.title, m, kcalMin(PLAN_MET[t]||5,kg)*m);
+    add(plan.def.title, m, kcalMin(plan.def.met||PLAN_MET[t]||5,kg)*m);
   }
   if (cw){
     const blk=blkOf(cw); let lmin=0, lkcal=0;                          // blk: sets that belong to planned blocks, already in the planned session
@@ -5693,7 +5726,7 @@ function Onboarding(){
       <div class="note" style="padding:12px 0 0;border:none">FORGE schedules training, meals and reading into the gaps around your fixed commitments. Add classes, work and team practice later under the calendar icon at the top.</div>`;
   } else if (obStep===3){
     body=`<div class="obh">Your program</div>
-      ${Object.entries(PROGRAMS).map(([k,pr])=>`<button class="startopt ${d.program===k?'sel':''}" data-act="ob-set" data-v="program" data-v2="${k}"><b>${pr.n}</b><span>${esc(pr.d)}</span></button>`).join('')}
+      ${progPickHTML(d.program,'ob-progf',(k,on)=>{ const pr=PROGRAMS[k]; return `<button class="startopt ${on?'sel':''}" data-act="ob-set" data-v="program" data-v2="${k}" aria-pressed="${on}"><b>${esc(pr.n)}</b><span>${progMeta(k)}</span><span>${esc(pr.d)}</span>${on&&pr.why?`<span><b>Why it works:</b> ${esc(pr.why)}</span>`:''}</button>`; })}
       <div class="note" style="padding:4px 0 0;border:none">Any day can still be swapped, edited into your own workout, or have fighting added on top.</div>`;
   } else {
     body=`<div class="obh">Your why</div>
@@ -5719,6 +5752,7 @@ function obAct(a,v,v2){
       }
       d[v]=v2; return;
     }
+    case 'ob-progf': progF=v; return;
     case 'ob-back': obStep=Math.max(0,obStep-1); return;
     case 'ob-skip': S.meta.onboarded=true; commit(); toast('Skipped. Your week is under the calendar icon, settings under the gear.'); return;
     case 'ob-next': {
@@ -6300,6 +6334,15 @@ function ViewWeek(){
     <button class="btn ghost" data-act="view" data-v="today" style="margin-bottom:18px">DONE - BACK TO TODAY</button>
   </div>`;
 }
+/* program picker, shared by Settings and first-run setup: focus chips, then programs easiest first */
+let progF='all';
+const progMeta = k => { const i=PROGRAMS[k].i; return `<span class="idots" role="img" aria-label="Intensity ${i} of 5">${[1,2,3,4,5].map(n=>`<i class="${n<=i?'on':''}"></i>`).join('')}</span> ${PROG_INT[i]} · ${progDays(k)} days a week · about ${progMin(k)} min`; };
+function progPickHTML(sel, fAct, row){
+  const fs=[['all','All'],...PROG_FOCUS];
+  const list=PROG_FOCUS.flatMap(([g,gl])=>{ const ks=Object.keys(PROGRAMS).filter(k=>PROGRAMS[k].g===g&&(progF==='all'||progF===g)).sort((a,b)=>PROGRAMS[a].i-PROGRAMS[b].i);
+    return ks.length?[progF==='all'?`<div class="eyebrow" style="padding:12px 2px 6px">${gl.toUpperCase()}</div>`:'',...ks.map(k=>row(k,k===sel))]:[]; });
+  return `<div class="chips" style="padding:4px 0 6px">${fs.map(([f,l])=>`<button class="chip ${progF===f?'on':''}" data-act="${fAct}" data-v="${f}" aria-pressed="${progF===f}">${l}</button>`).join('')}</div>${list.join('')}`;
+}
 function ViewPlan(){
   const p=S.profile;
   return `<div class="view wrap">
@@ -6309,13 +6352,15 @@ function ViewPlan(){
     ${Tour('plan')}
     ${sect('dumb','TRAINING PROGRAM')}
     <div class="panel">
-      ${Object.entries(PROGRAMS).map(([k,pr])=>`
-        <button class="ahead" data-act="setprog" data-v="${k}" aria-pressed="${S.profile.program===k}" style="border-left:3px solid ${S.profile.program===k?'var(--amber)':'var(--rule)'}">
+      <div style="padding:6px 13px 0">${progPickHTML(S.profile.program,'progf',(k,on)=>{ const pr=PROGRAMS[k]; return `
+        <button class="ahead" data-act="setprog" data-v="${k}" aria-pressed="${on}" style="border-left:3px solid ${on?'var(--amber)':'var(--rule)'}">
           <div style="flex:1">
-            <div class="an" style="font-size:var(--fs-form)">${pr.n}${S.profile.program===k?' <span class="badge" style="border-color:var(--amber);color:var(--amber)">ACTIVE</span>':''}</div>
-            <div class="det" style="margin-top:4px">${pr.d}</div>
-          </div>${chk(S.profile.program===k)}</button>`).join('')}
-      <div class="note">Switching applies from today. Lift progressions carry across programs — squat history is squat history regardless of which week structure you run.</div>
+            <div class="an" style="font-size:var(--fs-form)">${esc(pr.n)}${on?' <span class="badge" style="border-color:var(--amber);color:var(--amber)">ACTIVE</span>':''}</div>
+            <div class="det" style="margin-top:4px">${progMeta(k)}</div>
+            <div class="det" style="margin-top:4px">${esc(pr.d)}</div>
+            ${on&&pr.why?`<div class="det" style="margin-top:6px"><b>Why it works:</b> ${esc(pr.why)}</div>`:''}
+          </div>${chk(on)}</button>`; })}</div>
+      <div class="note">Intensity runs from Easy (new to training, short sessions) to Extreme (two-hour or two-a-day sessions for experienced lifters). Every exercise in a program has its own set log, so last time's numbers are always the target. Switching applies from today. Lift progressions carry across programs — squat history is squat history regardless of which week structure you run.</div>
     </div>
 
     ${sect('flame','REMINDERS')}
@@ -7145,6 +7190,7 @@ function handleClick(e){
     case 'tour-replay': S.ui.seen={}; commit(); view='today'; viewOff=0; render(); window.scrollTo(0,0); toast('Tour restarted. Each screen explains itself once.'); return;
     case 'textsize': S.ui.text=v||''; commit(); break;
     case 'vital': { const P=VITAL_HELP[v]; if (P) toast(P,false,6000); return; }
+    case 'progf': progF=v; break;
     case 'setprog': S.profile.program=v; WEEK=WEEKS[v]||WEEK_STD; commit(); toast(PROGRAMS[v].n+' active from today'); break;
     case 'logmeal': {
       const m=MEALS.find(x=>x.id===v); if(!m){ toast('Meal not found'); return; }

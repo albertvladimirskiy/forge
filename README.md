@@ -158,6 +158,21 @@ On **Today → FOOD**, MACROS / MICROS switches the day's overview (the choice i
 and show their scaled target ("62% of 42 g"). The rest are fixed adult values, because they depend on age and sex rather than calories. FOODS EATEN closes and opens the list,
 tapping a food opens its macros and micros, and EXPAND ALL / COLLAPSE ALL does every food at once.
 
+### Pre-built programs (`programs-db.js`)
+
+Besides the three combat programs, **Settings → Training program** (and step 4 of first-run setup) offers 33 pre-built weeks, filtered
+by focus: Beginner + busy, Build muscle, Strength + power, Fat loss + conditioning, Athletic + hybrid, Home / no gym. Each shows an
+intensity from Easy to Extreme, days a week, typical session length, and once picked a "why it works" line with the research behind it.
+They range from a 2-day minimalist plan and joint-friendly machine work up to 5x5, PPL (3 and 6 day), upper/lower, bro split, powerlifting,
+conjugate, Olympic lifting, HIIT, metcon, kettlebells, run + lift hybrids, tactical, calisthenics, hotel-room circuits, German Volume
+Training, two-a-days and two-hour "Iron Marathon" sessions.
+
+Each program becomes a normal week (`PROGLIB` is expanded into `WEEKS` / `PROGRAMS` in `index.html`): one block per exercise, each with
+its sets x reps, a cue, a rest time and the program's progression rule, plus a LOG button that opens the usual set log (history, last time,
+rest timer, PRs). Rest days are a short optional walk + mobility. A day can set `met` for dense sessions (circuits, two-hour days) so
+calories follow. To add a program, append an entry to `PROGLIB`; the format is described at the top of the file, and
+`tests/programs.test.js` checks that every exercise name exists in the library.
+
 ### Custom workouts, fighting and the exercise library (`exercises-db.js`)
 
 About 6,500 movements in `EXLIB`, grouped as `[muscle, equipment, kind, [names]]` (barbell/dumbbell/machine/cable/bodyweight
