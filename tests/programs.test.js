@@ -102,4 +102,16 @@ module.exports = { name: 'Program library', tests: {
     await page.click('[data-act=drill][data-v=d3g]'); await page.click('[data-act=drill][data-v=d3g]');
     a.ok((await page.$$eval('.subblocks .xhead', x => x.length)) >= 3, 'multi-exercise blocks keep their headers');
   },
+
+  async 'opening a block below an open one keeps the tapped row where it was on screen'(page, a){
+    await page.evaluate(() => { S.swap[VD()] = 'golden6_S'; S.meta.start = dkey(-60); S.ui.seen = Object.fromEntries(Object.keys(TOUR).map(k => [k, 1]));
+      view = 'today'; openBlock = 'train'; openBlock2 = null; render(); });
+    await page.click('[data-act=drill][data-v=golden6_S_0]');                  // a tall set log opens above the next block
+    const sel = '[data-act=drill][data-v=golden6_S_2]';
+    await page.evaluate(sel => document.querySelector(sel).scrollIntoView({ block: 'center' }), sel);
+    const before = await page.$eval(sel, el => Math.round(el.getBoundingClientRect().top));
+    await page.click(sel);                                                     // closes the one above, opens this one
+    const after = await page.$eval(sel, el => Math.round(el.getBoundingClientRect().top));
+    a.ok(Math.abs(after - before) <= 2, `the row stayed put: ${before} -> ${after}`);
+  },
 }};
