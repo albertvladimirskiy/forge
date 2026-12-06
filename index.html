@@ -4290,7 +4290,9 @@ function wAct(a,v,v2,el){
       delete cdraft[dk];
       if (!cw.t0) cw.t0=Date.now();
       if (cw.fin){ cw.fin=false; cw.t1=null; }
-      if (!s.wu && (cw.blk||[]).includes(id)){ const dd=day(vd); for (const b of dayDef(vd).blocks) if ((BLOCKLIB[b.id]||[]).some(n=>exSlug(n)===id)) dd.blocks[b.id]=true; }   // a logged set ticks its block
+      if (!s.wu && (cw.blk||[]).includes(id)){ const dd=day(vd);                  // the block ticks once every exercise in it has the sets the plan asks for ("4 x 8" -> 4; no count -> 1)
+        for (const b of dayDef(vd).blocks){ const ns=BLOCKLIB[b.id]||[], need=+((/—\s*(\d+)\s*x/.exec(b.l)||[])[1])||1;
+          if (ns.some(n=>exSlug(n)===id) && ns.every(n=>workSets(cw.sets[exSlug(n)]||[]).length>=need)) dd.blocks[b.id]=true; } }
       commit();
       const grp=s.wu?null:ssOf(cw,id), gi=grp?grp.indexOf(id):-1, lastInGrp=!grp||gi===grp.length-1;
       if (!s.wu && lastInGrp && restSecs(id,E.k)>0) restStart(restSecs(id,E.k));      // no timer after a warm-up, or between the exercises of a superset
