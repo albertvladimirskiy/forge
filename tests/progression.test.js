@@ -89,10 +89,10 @@ module.exports = { name: 'Bodyweight trend and next-weight hint', tests: {
     h = await hint(page, DB, [{ w: w(50), r: 10 }, { w: w(50), r: 9 }, { w: w(50), r: 8 }]);
     a.deepEqual([h.mode, h.lb], ['repeat', 50]); a.match(h.text, /aim for 9 on every set/);
     a.equal(await page.evaluate(id => prefill(id, VD()).r, DB), '9', 'the rep box starts at the new target');
-    h = await hint(page, DB, [{ w: w(60), r: 6 }, { w: w(60), r: 5 }]);
+    h = await hint(page, DB, [{ w: w(60), r: 8 }, { w: w(60), r: 7 }]);
     a.equal(h.mode, 'repeat', 'one short session is not enough to back off');
-    await page.evaluate(([id, kg]) => { S.cust[dkey(-8)] = { ...newCW('with'), items: [id], sets: { [id]: [{ w: kg, r: 7 }, { w: kg, r: 6 }] } }; }, [DB, w(60)]);
-    h = await hint(page, DB, [{ w: w(60), r: 6 }, { w: w(60), r: 5 }]);
+    await page.evaluate(([id, kg]) => { S.cust[dkey(-8)] = { ...newCW('with'), items: [id], sets: { [id]: [{ w: kg, r: 7 }, { w: kg, r: 7 }] } }; }, [DB, w(60)]);
+    h = await hint(page, DB, [{ w: w(60), r: 8 }, { w: w(60), r: 7 }]);
     a.deepEqual([h.mode, h.lb], ['down', 55], '10% off 60 lb, to the nearest 5 lb');
   },
 
@@ -101,5 +101,18 @@ module.exports = { name: 'Bodyweight trend and next-weight hint', tests: {
       S.cust[dkey(-1)] = { ...newCW('with'), items: ['push-up', 'plank'], sets: { 'push-up': [{ r: 12 }, { r: 10 }], plank: [{ t: 40 }, { t: 45 }] } };
       return { pu: nextWeightHint('push-up', VD()).r, pf: prefill('push-up', VD()).r, pl: nextWeightHint('plank', VD()).t, ps: prefill('plank', VD()).ts }; });
     a.deepEqual(r, { pu: 11, pf: '11', pl: 50, ps: '50' });
+  },
+
+  async 'a different rep range carries the strength over: 185 x 5 becomes about 170 x 8 on an 8-10 plan'(page, a){
+    await page.evaluate(() => { S.swap[VD()] = 'ul4_L'; });                    // Lower: back squat 4 x 6-8
+    let h = await hint(page, SQUAT, [{ w: LB(185), r: 5 }, { w: LB(185), r: 5 }, { w: LB(185), r: 5 }, { w: LB(185), r: 5 }]);
+    a.equal(h.mode, 'repeat', '5 reps on a 6-8 plan is one short: same weight, more reps');
+    await page.evaluate(() => { S.swap[VD()] = 'ppl3_L'; });                   // Legs: back squat 4 x 6-8 too; use a custom 8-10 below
+    await page.evaluate(() => { ALLDAYS.ppl3_L.blocks.find(b => (BLOCKLIB[b.id] || [])[0] === 'Barbell Back Squat').l = 'Barbell Back Squat — 4 x 8-10'; });
+    h = await hint(page, SQUAT, [{ w: LB(185), r: 5 }, { w: LB(185), r: 5 }, { w: LB(185), r: 5 }, { w: LB(185), r: 5 }]);
+    a.deepEqual([h.mode, h.lb], ['down', 170]); a.match(h.text, /185 lb × 5 last time is about 170 lb × 8 for this plan's 8-10 range/);
+    a.equal(await page.evaluate(id => prefill(id, VD()).r, SQUAT), '8');
+    h = await hint(page, SQUAT, [{ w: LB(95), r: 15 }, { w: LB(95), r: 15 }]);
+    a.equal(h.mode, 'up'); a.ok(h.lb > 100, 'lots of reps at a light weight jumps more than one step: ' + h.lb);
   },
 } };
