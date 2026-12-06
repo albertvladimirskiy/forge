@@ -158,6 +158,21 @@ On **Today → FOOD**, MACROS / MICROS switches the day's overview (the choice i
 and show their scaled target ("62% of 42 g"). The rest are fixed adult values, because they depend on age and sex rather than calories. FOODS EATEN closes and opens the list,
 tapping a food opens its macros and micros, and EXPAND ALL / COLLAPSE ALL does every food at once.
 
+### Pre-built programs (`programs-db.js`)
+
+Besides the three combat programs, **Settings → Training program** (and step 4 of first-run setup) offers 33 pre-built weeks, filtered
+by focus: Beginner + busy, Build muscle, Strength + power, Fat loss + conditioning, Athletic + hybrid, Home / no gym. Each shows an
+intensity from Easy to Extreme, days a week, typical session length, and once picked a "why it works" line with the research behind it.
+They range from a 2-day minimalist plan and joint-friendly machine work up to 5x5, PPL (3 and 6 day), upper/lower, bro split, powerlifting,
+conjugate, Olympic lifting, HIIT, metcon, kettlebells, run + lift hybrids, tactical, calisthenics, hotel-room circuits, German Volume
+Training, two-a-days and two-hour "Iron Marathon" sessions.
+
+Each program becomes a normal week (`PROGLIB` is expanded into `WEEKS` / `PROGRAMS` in `index.html`): one block per exercise, each with
+its sets x reps, a cue, a rest time and the program's progression rule, plus a LOG button that opens the usual set log (history, last time,
+rest timer, PRs). Rest days are a short optional walk + mobility. A day can set `met` for dense sessions (circuits, two-hour days) so
+calories follow. To add a program, append an entry to `PROGLIB`; the format is described at the top of the file, and
+`tests/programs.test.js` checks that every exercise name exists in the library.
+
 ### Custom workouts, fighting and the exercise library (`exercises-db.js`)
 
 About 6,500 movements in `EXLIB`, grouped as `[muscle, equipment, kind, [names]]` (barbell/dumbbell/machine/cable/bodyweight
@@ -187,8 +202,13 @@ picks the fewest plates that make the weight.
 
 More on custom workouts: **SUPERSET WITH NEXT** links an exercise to the one below it (link again for a circuit); logging a set
 moves to the partner and the rest timer waits for the last exercise of the group. Each exercise has a saved **note** (a cue
-shown when it's open, and as a one-liner when collapsed). Under LAST TIME a **NEXT TIME** line suggests a weight from your last
-working sets and RPE; it never changes anything by itself. **SHARE WORKOUT SUMMARY** (and SHARE on past workouts) sends a plain
+shown when it's open, and as a one-liner when collapsed). Under LAST TIME a **TODAY** line gives the suggestion, and the set boxes start at it, so the weight goes up
+by itself. It comes from the last time you logged that exercise anywhere. When the exercise belongs to a planned block with a rep target
+(every pre-built program, e.g. "4 x 8-10"), it is double progression: every top set at the top of the range -> one step heavier and back to
+the bottom of the range; otherwise the same weight, aiming for one more rep per set; under the bottom of the range two sessions running at the
+same weight -> 10% lighter. Without a target it goes up after RPE 8 or less, or 8+ reps on 2+ sets with no drop-off, and holds after RPE 9.5+.
+Bodyweight exercises aim for one more rep per set (weight on a belt once the range is beaten), holds for 5 s longer. Steps are 5 lb (10 lb for
+barbell leg and hip lifts) or 2.5 kg (5 kg). Program lifts keep their own prescriptions (below). Anything typed in the boxes wins. **SHARE WORKOUT SUMMARY** (and SHARE on past workouts) sends a plain
 text recap through the share sheet or the clipboard.
 
 **Progression and a bad day.** Every program set remembers what the plan asked for that day. If you train lighter (say 135 when it

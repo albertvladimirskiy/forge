@@ -64,18 +64,42 @@ module.exports = { name: 'Bodyweight trend and next-weight hint', tests: {
     a.deepEqual([h.mode, h.lb], ['up', 235], 'lower-body barbell lifts jump 10 lb');
     await page.evaluate(() => { S.profile.unit = 'metric'; });
     h = await hint(page, BENCH, [{ w: 100, r: 8 }, { w: 100, r: 8 }]);
-    a.match(h.text, /Try 102\.5 kg/);
+    a.match(h.text, /102\.5 kg today/);
   },
 
-  async 'NEXT TIME line renders, USE fills the weight box, hard sets get no USE button'(page, a){
+  async 'TODAY line renders, the boxes start at the suggestion, hard sets get no USE button'(page, a){
     await page.evaluate(([id, kg]) => { S.cust[dkey(-1)] = { ...newCW('with'), items: [id], sets: { [id]: [{ w: kg, r: 8 }, { w: kg, r: 8 }, { w: kg, r: 8 }] } }; }, [BENCH, LB(135)]);
     await workout(page, [BENCH]);
-    a.match(await text(page, '.benchn'), /NEXT TIME · 3 sets at 135 lb, all 8\+ reps, no drop-off\. Try 140 lb\. USE 140 lb/);
+    a.match(await text(page, '.benchn'), /TODAY · 3 sets at 135 lb, all 8\+ reps, no drop-off\. Up to 140 lb today\. USE 140 lb/);
+    a.equal(await page.evaluate(id => document.querySelector(`[data-dr="${id}|w"]`).value, BENCH), '140', 'the weight goes up by itself');
     await page.click('[data-act=w-usenext]');
     a.equal(await page.evaluate(id => document.querySelector(`[data-dr="${id}|w"]`).value, BENCH), '140');
     await page.click(`[data-act=w-log][data-v="${BENCH}"]`);
     a.equal(Math.round((await sets(page, BENCH))[0].w * 2.20462), 140);
     await page.evaluate(([id, kg]) => { S.cust[dkey(-1)].sets[id] = [{ w: kg, r: 8, rpe: 9.5 }]; render(); }, [BENCH, LB(135)]);
     a.equal(await page.evaluate(() => !!document.querySelector('[data-act=w-usenext]')), false);
+  },
+
+  async 'program targets: double progression, and a back-off after two short sessions'(page, a){
+    const w = lb => LB(lb), DB = 'incline-dumbbell-bench-press';
+    await page.evaluate(() => { S.swap[VD()] = 'ppl3_P'; });   // Push day: incline DB press 3 x 8-10
+    a.deepEqual(await page.evaluate(id => blockTarget(id, VD()), DB), { lo: 8, hi: 10, sec: false });
+    let h = await hint(page, DB, [{ w: w(50), r: 10 }, { w: w(50), r: 10 }, { w: w(50), r: 10 }]);
+    a.deepEqual([h.mode, h.lb], ['up', 55]); a.match(h.text, /55 lb × 8 today/);
+    h = await hint(page, DB, [{ w: w(50), r: 10 }, { w: w(50), r: 9 }, { w: w(50), r: 8 }]);
+    a.deepEqual([h.mode, h.lb], ['repeat', 50]); a.match(h.text, /aim for 9 on every set/);
+    a.equal(await page.evaluate(id => prefill(id, VD()).r, DB), '9', 'the rep box starts at the new target');
+    h = await hint(page, DB, [{ w: w(60), r: 6 }, { w: w(60), r: 5 }]);
+    a.equal(h.mode, 'repeat', 'one short session is not enough to back off');
+    await page.evaluate(([id, kg]) => { S.cust[dkey(-8)] = { ...newCW('with'), items: [id], sets: { [id]: [{ w: kg, r: 7 }, { w: kg, r: 6 }] } }; }, [DB, w(60)]);
+    h = await hint(page, DB, [{ w: w(60), r: 6 }, { w: w(60), r: 5 }]);
+    a.deepEqual([h.mode, h.lb], ['down', 55], '10% off 60 lb, to the nearest 5 lb');
+  },
+
+  async 'bodyweight reps and timed holds get a target too, and fill the boxes'(page, a){
+    const r = await page.evaluate(() => {
+      S.cust[dkey(-1)] = { ...newCW('with'), items: ['push-up', 'plank'], sets: { 'push-up': [{ r: 12 }, { r: 10 }], plank: [{ t: 40 }, { t: 45 }] } };
+      return { pu: nextWeightHint('push-up', VD()).r, pf: prefill('push-up', VD()).r, pl: nextWeightHint('plank', VD()).t, ps: prefill('plank', VD()).ts }; });
+    a.deepEqual(r, { pu: 11, pf: '11', pl: 50, ps: '50' });
   },
 } };
