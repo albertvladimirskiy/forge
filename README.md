@@ -167,6 +167,12 @@ They range from a 2-day minimalist plan and joint-friendly machine work up to 5x
 conjugate, Olympic lifting, HIIT, metcon, kettlebells, run + lift hybrids, tactical, calisthenics, hotel-room circuits, German Volume
 Training, two-a-days and two-hour "Iron Marathon" sessions.
 
+**Be the Bat** (Combat, intensity 6 of 5) is the app's namesake plan: two sessions a day, six days a week. Mornings are strength,
+power, gymnastics, grip, sprints, parkour, runs and rucks; evenings are boxing / Muay Thai, BJJ, judo / wrestling and multiple-attacker
+sparring. Sunday is recovery. It is built from E. Paul Zehr's *Becoming Batman* (a few arts deeply, agility and gymnastics, and injury
+as the real limit, hence weekly neck work, hard sparring once a week and a lighter fourth week) and the actors' published preparation.
+Both sessions share one slot on the timeline; the blocks are marked AM and PM.
+
 Each program becomes a normal week (`PROGLIB` is expanded into `WEEKS` / `PROGRAMS` in `index.html`): one block per exercise, each with
 its sets x reps, a cue, a rest time and the program's progression rule, plus a LOG button that opens the usual set log (history, last time,
 rest timer, PRs). Rest days are a short optional walk + mobility. A day can set `met` for dense sessions (circuits, two-hour days) so
