@@ -4290,7 +4290,9 @@ function wAct(a,v,v2,el){
       delete cdraft[dk];
       if (!cw.t0) cw.t0=Date.now();
       if (cw.fin){ cw.fin=false; cw.t1=null; }
-      if (!s.wu && (cw.blk||[]).includes(id)){ const dd=day(vd); for (const b of dayDef(vd).blocks) if ((BLOCKLIB[b.id]||[]).some(n=>exSlug(n)===id)) dd.blocks[b.id]=true; }   // a logged set ticks its block
+      if (!s.wu && (cw.blk||[]).includes(id)){ const dd=day(vd);                  // the block ticks once every exercise in it has the sets the plan asks for ("4 x 8" -> 4; no count -> 1)
+        for (const b of dayDef(vd).blocks){ const ns=BLOCKLIB[b.id]||[], need=+((/—\s*(\d+)\s*x/.exec(b.l)||[])[1])||1;
+          if (ns.some(n=>exSlug(n)===id) && ns.every(n=>workSets(cw.sets[exSlug(n)]||[]).length>=need)) dd.blocks[b.id]=true; } }
       commit();
       const grp=s.wu?null:ssOf(cw,id), gi=grp?grp.indexOf(id):-1, lastInGrp=!grp||gi===grp.length-1;
       if (!s.wu && lastInGrp && restSecs(id,E.k)>0) restStart(restSecs(id,E.k));      // no timer after a warm-up, or between the exercises of a superset
@@ -7017,7 +7019,7 @@ let lastRenderedView=null;
 /* Every action re-renders by replacing the whole #app tree, so anything the DOM was holding that isn't in S
    is lost unless render() carries it across: the exercise sheet's scroll position, the muscle/equipment chip
    rows' horizontal scroll, and half-typed fields in the custom-food, body-log and program-lift set forms. */
-let scrollReset=false, lastRenderedDay=null;                               // set by actions that change what the sheet lists (muscle/equipment filter)
+let scrollReset=false, lastRenderedDay=null, anchor=null;   // anchor: {sel, top} of the row just tapped, held at the same screen height by the next render                               // set by actions that change what the sheet lists (muscle/equipment filter)
 const KEEP_FIELD=/^(cf_|f_(?!date$)|sw_|sr_|sp_a$|importtxt$)/;            // f_date is left out on purpose: after saving, the date goes back to today
 function render(){
   _memo=null;
@@ -7044,6 +7046,7 @@ function render(){
   lastRenderedView=view;
   document.getElementById('app').innerHTML=Header()+'<main>'+body+'</main>'+restBar()+ExSheet()+TimerOverlay()+Onboarding()+Nav()+`<div class="toast ${toastMsg?'show':''}" style="${rest?'bottom:calc(132px + env(safe-area-inset-bottom))':''}">${toastInner()}</div>`;
   window.scrollTo(0,y);
+  if (anchor){ const el=document.querySelector(anchor.sel); if (el) window.scrollBy(0,el.getBoundingClientRect().top-anchor.top); anchor=null; }
   const fresh=[...document.querySelectorAll('.sheetbody,.exchips')];
   if (fresh.length===scrollers.length) fresh.forEach((el,i)=>{
     if (el.className!==scrollers[i][2]) return;
@@ -7153,6 +7156,8 @@ function handleClick(e){
   const el = e.target.closest('[data-act]'); if (!el) return;
   const a = el.dataset.act, v = el.dataset.v, v2 = el.dataset.v2;
   const d = day(VD());
+  /* opening a block or an exercise closes the one above it, which would slide the tapped row off screen: keep it where the finger was */
+  if (a==='drill'||a==='w-open'||a==='traintoggle') anchor={sel:`[data-act="${a}"][data-v="${CSS.escape(v||'')}"]`,top:el.getBoundingClientRect().top};
 
   /* custom workouts, fighting and the workout log all live in the w- / f- / wl- action families */
   if (/^(w|f|wl)-/.test(a)){

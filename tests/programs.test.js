@@ -88,16 +88,30 @@ module.exports = { name: 'Program library', tests: {
     a.match(await page.evaluate(() => document.getElementById('app').textContent), /Beyond extreme · 6 days a week/);
   },
 
-  async 'a one-exercise block shows its set log with no second title or checkbox, and a logged set ticks the block'(page, a){
+  async 'a one-exercise block shows its set log with no second title or checkbox, and the block ticks when its sets are done'(page, a){
     await page.evaluate(() => { S.swap[VD()] = 'five5_A'; S.meta.start = dkey(-60); view = 'today'; openBlock = 'train'; openBlock2 = null; cwOpen = null; render(); });
     await page.click('[data-act=drill][data-v=five5_A_0]');
     a.equal(await page.$$eval('.subblocks .xhead', x => x.length), 0, 'no repeated header inside the block');
     a.ok(await page.$('.subblocks .xbody'), 'the set log is open');
-    await page.fill('[data-dr="barbell-back-squat|w"]', '135'); await page.fill('[data-dr="barbell-back-squat|r"]', '5');
-    await page.click('[data-act=w-log][data-v=barbell-back-squat]');
-    a.equal(await page.evaluate(() => S.days[VD()].blocks.five5_A_0), true, 'the block is ticked');
+    for (let i = 1; i <= 5; i++){                                               // 5 x 5: ticked on the fifth working set, not the first
+      await page.fill('[data-dr="barbell-back-squat|w"]', '135'); await page.fill('[data-dr="barbell-back-squat|r"]', '5');
+      await page.click('[data-act=w-log][data-v=barbell-back-squat]');
+      a.equal(await page.evaluate(() => !!S.days[VD()].blocks.five5_A_0), i === 5, `after set ${i}`);
+    }
     await page.evaluate(() => { S.swap[VD()] = 'd3'; openBlock2 = 'd3g'; render(); });         // a circuit block keeps a header per exercise
     await page.click('[data-act=drill][data-v=d3g]'); await page.click('[data-act=drill][data-v=d3g]');
     a.ok((await page.$$eval('.subblocks .xhead', x => x.length)) >= 3, 'multi-exercise blocks keep their headers');
+  },
+
+  async 'opening a block below an open one keeps the tapped row where it was on screen'(page, a){
+    await page.evaluate(() => { S.swap[VD()] = 'golden6_S'; S.meta.start = dkey(-60); S.ui.seen = Object.fromEntries(Object.keys(TOUR).map(k => [k, 1]));
+      view = 'today'; openBlock = 'train'; openBlock2 = null; render(); });
+    await page.click('[data-act=drill][data-v=golden6_S_0]');                  // a tall set log opens above the next block
+    const sel = '[data-act=drill][data-v=golden6_S_2]';
+    await page.evaluate(sel => document.querySelector(sel).scrollIntoView({ block: 'center' }), sel);
+    const before = await page.$eval(sel, el => Math.round(el.getBoundingClientRect().top));
+    await page.click(sel);                                                     // closes the one above, opens this one
+    const after = await page.$eval(sel, el => Math.round(el.getBoundingClientRect().top));
+    a.ok(Math.abs(after - before) <= 2, `the row stayed put: ${before} -> ${after}`);
   },
 }};
