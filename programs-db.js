@@ -8,7 +8,7 @@
            rest time worked out from the reps.
    Day:    t title · type (strength | engine | recover; sets the calorie MET and colour) · dur minutes · aim · met (optional
            MET override for unusually dense sessions) · x exercises.
-   Exercise string:  'Library name|sets x reps|cue / second cue'.  The name must exist in exercises-db.js so the block gets a
+   Exercise string:  'Library name|sets x reps|cue|rest (optional, replaces the worked-out rest)'.  The name must exist in exercises-db.js so the block gets a
            real set log (weight x reps, history, rest timer, PRs). A leading ~ makes a plain checkbox block instead (finishers,
            rounds, intervals that are not one exercise).
    Block ids are `${k}_${day}_${index}`, so append exercises rather than reordering them, or past ticks move to a different block. */
@@ -80,7 +80,7 @@ const PROGLIB = [
    'Dumbbell Step-Up|3 x 10/leg|Low box, push through the whole front foot.',
    'Seated Machine Shoulder Press|2 x 12|Only if overhead is comfortable; otherwise skip it.',
    '~Balance — 5 min|single-leg stand|Stand on one leg 30 s each side, near a wall. Progress to eyes closed or on a cushion.']},
-  W:{t:'Long Walk', type:'recover', dur:45, aim:'Brisk walking: you can talk in sentences but not sing.', x:[
+  W:{t:'Long Walk', type:'engine', dur:45, met:4, aim:'Brisk walking: you can talk in sentences but not sing.', x:[
    'Walk|40 min|Brisk, conversational pace. Same route each week so you can see it get easier.',
    '~Mobility — 5 min|easy stretches|Calf stretch, hip flexor stretch and gentle twists, 30 s each.']}}},
 
@@ -101,7 +101,7 @@ const PROGLIB = [
    'Seated Cable Row|3 x 10|Pause at the belly.',
    'Dumbbell Reverse Lunge|2 x 10/leg|Step back, drop straight down.',
    'Plank|3 x 40s|Brace like taking a punch.']},
-  W:{t:'Brisk Walk', type:'recover', dur:45, met:4, aim:'Steps are the most underrated fat-loss tool there is.', x:[
+  W:{t:'Brisk Walk', type:'engine', dur:45, met:4, aim:'Steps are the most underrated fat-loss tool there is.', x:[
    'Walk|40-45 min|Brisk pace, incline if on a treadmill. Podcasts are allowed.']}}},
 
 /* ============================================================== BUILD MUSCLE == */
@@ -816,4 +816,74 @@ const PROGLIB = [
    'Bench Dip|4 x 40s|On a chair.',
    'Mountain Climber|4 x 40s|Fast.',
    'Superman|4 x 40s|Squeeze the back.']}}},
+
+/* ================================================================ BE THE BAT == */
+/* Built from: E. Paul Zehr, Becoming Batman (2008) and his Scientific American interview — a few arts trained deeply, not 127;
+   agility, gymnastics, parkour; years of training; accumulated injury and concussion as the real limit. The film preparations:
+   Bale's Keysi Fighting Method (close-range, multiple attackers), Affleck's heavy lifting and farmer walks, Pattinson's BJJ, boxing
+   and 3-6 mile runs. Two sessions a day: AM physical, PM fighting. */
+{k:'bat', n:'Be the Bat', g:'combat', i:6, wk:'MTWHFAS',
+ d:'Two sessions a day, six days a week: strength, power, gymnastics, grip, running and rucking in the morning; boxing, Muay Thai, BJJ, judo/wrestling and multiple-attacker sparring at night. Sunday is the cave: swim, mobility, film review. Off the scale on purpose. Only for people with at least a year of both lifting and fighting behind them — start with Forge Fighter if not.',
+ why:'Neuroscientist E. Paul Zehr (Becoming Batman) argues a real Batman would master 3-5 martial arts deeply rather than 127, needs agility, gymnastics and parkour on top of strength, and that what ends the career is accumulated injury and concussion, not any single fight. So this plan trains striking, BJJ and judo/wrestling plus close-range multiple-attacker work (the Keysi method used in Batman Begins), heavy strongman lifting and farmer walks (Affleck), runs of 3-6 miles (Pattinson), neck work every week, hard sparring only once a week, and a lighter fourth week.',
+ prog:'Lifts follow your TODAY suggestion. Fighting: technique over ego, hard sparring only on Thursday. Every 4th week, drop the evening sessions except one class and halve the morning sets.',
+ days:{
+  M:{t:'Power + Striking (AM/PM)', type:'strength', dur:180, met:6.3, aim:'AM: explosive lower body and a heavy squat. PM: boxing or Muay Thai class, then the bag. Eat and nap between the two.', x:[
+   'Box Jump|5 x 3|AM. First thing, while fresh. Land soft, step down.',
+   'Barbell Power Clean|5 x 3|AM. Jump and catch. Power is what turns strength into a strike.',
+   'Barbell Back Squat|5 x 5|AM. Heavy, two reps in reserve.',
+   'Nordic Hamstring Curl|3 x 5|AM. Slow lowering. The best hamstring insurance there is for kicking and sprinting.',
+   'Sled Push|6 x 20m|AM. Hard push, walk back.|Walk back is the rest.',
+   'Isometric Neck Hold 4-Way|3 x 20s|AM. Front, back, both sides. A stronger neck takes a punch better.',
+   '~PM: Striking class|60 min|Boxing or Muay Thai. One detail per class, written down within the hour.',
+   'Heavy Bag Rounds|6 x 3 min|PM. Combinations with defence after every one: never stand still after punching.|1 min between rounds, like a fight.',
+   'Shadowboxing Defense Round|2 x 3 min|PM. Slips, rolls, pivots. Hands up the whole round.|1 min between rounds.']},
+  T:{t:'Engine + BJJ (AM/PM)', type:'ground', dur:165, met:6.8, aim:'AM: intervals and grip. You cannot climb, choke or hold on with a weak grip. PM: Brazilian Jiu-Jitsu.', x:[
+   'Interval Run|8 x 400m|AM. Hard and even, 90 s walk between.|90 s walk between reps.',
+   'Rope Climb|5 x 1|AM. Legs first, legless once easy.',
+   'Towel Pull-Up|3 x max|AM. Gi-grip strength.',
+   'Plate Pinch Carry|3 x 30m|AM. Pinch grip, tall posture.',
+   'Hollow Body Hold|3 x 30s|AM. Lower back pressed down.',
+   '~PM: BJJ class|60 min|Technique first. Gi one night, no-gi the other if your gym runs both.',
+   'BJJ Live Rolling|6 x 5 min|PM. Tap early. Getting hurt is the slow route.|1 min between rounds.',
+   "Wrestler's Bridge Hold|3 x 20s|PM. Only if your neck is healthy; on hands and head if not."]},
+  W:{t:'Gymnastic Strength + Takedowns (AM/PM)', type:'strength', dur:170, met:6.2, aim:'AM: rings, handstands and weighted calisthenics: the climbing and acrobatic strength. PM: judo and wrestling, falling and throwing.', x:[
+   'Handstand Hold|5 x 30s|AM. Against a wall until 60 s is easy, then freestanding.',
+   'Ring Muscle-Up|5 x 3|AM. Or high pull-ups plus ring dips until you have one.',
+   'Weighted Pull-Up|5 x 5|AM. Heavy.',
+   'Weighted Dip|4 x 6|AM. Lean slightly forward, shoulders down.',
+   'Barbell Push Press|4 x 5|AM. Leg drive into the bar.',
+   'L-Sit|4 x 20s|AM. Parallettes or two chairs.',
+   'Break Fall Reps|3 x 10|PM. Back, side and forward rolls. Falling well is the most useful thing you will learn.',
+   'Wrestling Takedown Drilling|5 x 3 min|PM. Level change, penetration step, finish.|1 min between rounds.',
+   'Judo Randori Rounds|6 x 4 min|PM. Live throwing with a partner. Controlled.|1 min between rounds.',
+   'Neck Harness Extension|3 x 15|PM. Light and slow. Plate on the head on a bench works too.']},
+  H:{t:'Strongman + Multiple Attackers (AM/PM)', type:'strike', dur:170, met:7, aim:'AM: the heaviest day: deadlift, stones or sandbag, carries. PM: the only hard sparring of the week, including close-range work against more than one opponent.', x:[
+   'Barbell Deadlift|5 x 3|AM. Heavy, reset every rep.',
+   'Atlas Stone Load|5 x 2|AM. Or sandbag to shoulder if your gym has no stones: picking up an awkward, resisting weight.',
+   "Farmer's Walk|5 x 40m|AM. As heavy as you can hold.",
+   'Sandbag Bear Hug Carry Fighter|4 x 30m|AM. Like carrying someone out.',
+   'Copenhagen Plank|3 x 20s/side|AM. Groin strength for kicks and guard work.',
+   '~PM: Close-quarters drill|20 min|Keysi-style: forearms up around the head (the thinking-man guard), elbows and knees, keep moving so attackers line up and only one can reach you. 2-3 partners at 30% speed.',
+   'Situational Sparring|5 x 3 min|PM. Start from bad spots: back to the wall, on the ground, two attackers (one live, one with pads).|1 min between rounds.',
+   'Technical Sparring|4 x 3 min|PM. 50% power, headgear and 16 oz gloves. This is the hard night: no other hard sparring this week.|1 min between rounds.',
+   'Heavy Bag Pressure Rounds|3 x 2 min|PM. Empty the tank.|1 min between rounds.']},
+  F:{t:'Agility + No-Gi (AM/PM)', type:'ground', dur:160, met:6.8, aim:'AM: sprinting, jumping, parkour: moving through a city fast. PM: no-gi grappling from bad positions.', x:[
+   'Sprint|8 x 40m|AM. Full walk-back rest. Fast and relaxed.|Walk back is the rest.',
+   'Broad Jump|5 x 3|AM. Stick every landing.',
+   'Parkour|30 min|AM. Vaults over rails and boxes, precision jumps between lines, wall climb-ups, rolls out of drops. Low and safe first.',
+   'Pistol Squat|3 x 5/leg|AM. One-leg strength for landings.',
+   'Medicine Ball Rotational Throw Fighter|4 x 5/side|AM. Rotate from the hips, max speed.',
+   '~PM: No-gi class|60 min|Wrestling-heavy grappling: front headlocks, back takes, leg locks if your gym teaches them.',
+   'Grappling Live Rolling|5 x 5 min|PM. Start from mount, back control or side control on the bottom. Survive, then escape.|1 min between rounds.',
+   'Isometric Neck Hold 4-Way|2 x 30s|PM.']},
+  A:{t:'The Long Haul + Fight Rounds (AM/PM)', type:'engine', dur:160, met:7, aim:'AM: the long aerobic session that lets you recover between rounds and between nights. PM: championship-length fight rounds, then train the mind.', x:[
+   'Long Run|60-90 min|AM. Easy, conversational. Every other week swap it for a 10 km ruck with 15-20 kg (log it as Ruck March).',
+   '~PM: Fight rounds|5 x 5 min|Each round: 1 min heavy bag, 1 min sprawls, 1 min knees and elbows on the bag, 1 min ground and pound on a bag, 1 min shadow at fight pace. 1 min rest. Five-minute rounds, like a title fight.',
+   'Burpee|3 x 15|PM. After the rounds. Steady.',
+   '~Detective drill|15 min|Look at a busy photo or street for 60 s, then write down every detail you can. Then one chess puzzle or a chapter of a case study. The mind is the real weapon.']},
+  S:{t:'The Cave (recovery)', type:'recover', dur:90, aim:'Recovery is what lets you do it again next week. Nothing hard today.', x:[
+   'Swim|30 min|Easy. Long strokes, nasal breathing on the rest laps.',
+   '~Mobility — 30 min|2 min per position|Deep squat, couch stretch, pigeon, thoracic rotations, dead hang, neck circles.',
+   '~Sauna or contrast|optional|15-20 min sauna, or hot/cold showers x3. Skip it if it costs sleep.',
+   '~Film review|20 min|Watch your Thursday sparring. Write down three mistakes and one drill for each.']}}},
 ];

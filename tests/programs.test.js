@@ -77,4 +77,14 @@ module.exports = { name: 'Program library', tests: {
     a.ok(!(await page.$('[data-act=w-blkadd][data-v=barbell-back-squat]')), 'no LOG button in the way');
     a.equal(await page.evaluate(() => extraTrain(VD())), 0, 'opening it logs nothing');
   },
+
+  async 'Be the Bat: off the scale (6 of 5), two sessions a day, fight rounds rest 1 min, distances are not rep targets'(page, a){
+    const r = await page.evaluate(() => { S.swap[VD()] = 'bat_M';
+      return { i: PROGRAMS.bat.i, days: progDays('bat'), g: PROGRAMS.bat.g, bag: ALLDAYS.bat_M.blocks.find(b => /Heavy Bag Rounds/.test(b.l)).steps[0],
+        sled: blockTarget('sled-push', VD()), squat: blockTarget('barbell-back-squat', VD()), pm: ALLDAYS.bat_M.blocks.some(b => /^PM: Striking class/.test(b.l)) }; });
+    a.deepEqual(r, { i: 6, days: 6, g: 'combat', bag: '1 min between rounds, like a fight.', sled: null, squat: { lo: 5, hi: 5, sec: false }, pm: true });
+    await page.evaluate(() => { progF = 'combat'; view = 'plan'; render(); });
+    a.equal(await page.$$eval('[data-act=setprog][data-v=bat] .idots i.over', x => x.length), 1, 'a sixth, off-scale dot');
+    a.match(await page.evaluate(() => document.getElementById('app').textContent), /Beyond extreme · 6 days a week/);
+  },
 }};

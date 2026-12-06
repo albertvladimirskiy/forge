@@ -581,7 +581,7 @@ input[type=date],input[type=time]{min-height:40px}
 .obdots span.on{background:var(--amber)}
 .obh{font-weight:800;font-size:22px;text-transform:uppercase;letter-spacing:.04em;margin:4px 0 14px}
 .obl{font-size:var(--fs-label);letter-spacing:.07em;color:var(--faint);margin:16px 0 8px;text-transform:uppercase}
-.idots{display:inline-flex;gap:2px;vertical-align:middle;margin-right:2px}.idots i{width:6px;height:6px;border-radius:50%;background:var(--rule2)}.idots i.on{background:var(--amber)}
+.idots{display:inline-flex;gap:2px;vertical-align:middle;margin-right:2px}.idots i{width:6px;height:6px;border-radius:50%;background:var(--rule2)}.idots i.on{background:var(--amber)}.idots i.over{background:var(--rust)}
 .startopt.sel{border-color:var(--amber);background:var(--banner-amber-bg)}
 .sect.fold{width:100%;text-align:left;cursor:pointer;margin:6px 0 -3px;padding:14px 0}      /* same spacing as a plain .sect, but the whole 41px band is the tap target (was 13px) */
 .sect.fold .chev{color:var(--faint)}
@@ -2011,9 +2011,9 @@ for (const P of (typeof PROGLIB!=='undefined'?PROGLIB:[])){
     const id=`${P.k}_${dk}`, blocks=[];
     if (D.type!=='recover') blocks.push({id:id+'_w',l:'Warm-up — 8 min',d:'Raise the temperature, then ramp up',steps:PROG_WARM});
     D.x.forEach((x,i)=>{
-      const [n0,sch='',cue=''] = x.split('|'), txt=n0[0]==='~', n=txt?n0.slice(1):n0, bid=`${id}_${i}`;
+      const [n0,sch='',cue='',rst] = x.split('|'), txt=n0[0]==='~', n=txt?n0.slice(1):n0, bid=`${id}_${i}`;
       blocks.push(txt ? {id:bid,l:`${n} — ${sch}`,d:cue}
-                      : {id:bid,l:`${n} — ${sch}`,d:cue,steps:[P.rest||restLine(sch)],prog:P.prog});
+                      : {id:bid,l:`${n} — ${sch}`,d:cue,steps:[rst||P.rest||restLine(sch)],prog:P.prog});
       if (!txt) BLOCKLIB[bid]=[n];
     });
     defs[dk]={id,type:D.type,dur:D.dur,title:D.t,aim:D.aim,met:D.met,blocks};
@@ -2023,9 +2023,9 @@ for (const P of (typeof PROGLIB!=='undefined'?PROGLIB:[])){
 }
 const PROG_FOCUS = [['combat','Combat'],['start','Beginner + busy'],['muscle','Build muscle'],['strength','Strength + power'],
   ['lean','Fat loss + conditioning'],['athlete','Athletic + hybrid'],['home','Home / no gym']];
-const PROG_INT = ['','Easy','Moderate','Challenging','Hard','Extreme'];
-const progDays = k => (WEEKS[k]||[]).filter(d=>d.id!=='rest').length;
-const progMin = k => { const w=(WEEKS[k]||[]).filter(d=>d.id!=='rest'); return w.length?Math.round(w.reduce((a,d)=>a+d.dur,0)/w.length/5)*5:0; };
+const PROG_INT = ['','Easy','Moderate','Challenging','Hard','Extreme','Beyond extreme'];
+const progDays = k => (WEEKS[k]||[]).filter(d=>d.type!=='recover').length;   // training days: rest and recovery days don't count
+const progMin = k => { const w=(WEEKS[k]||[]).filter(d=>d.type!=='recover'); return w.length?Math.round(w.reduce((a,d)=>a+d.dur,0)/w.length/5)*5:0; };
 let WEEK = WEEK_STD;
 /* every workout definition that exists anywhere, keyed by its stable id — used to resolve a
    per-date swap by id rather than by array position, so a swap made under one program still
@@ -3282,10 +3282,10 @@ function prFlags(id,date,sets){
    applied by itself). Rules, in order: a top-weight set at RPE 9.5+ means repeat; every set at the top weight reaching
    8+ reps with no drop-off (or the top set at RPE 8 or lower) means go up; otherwise repeat and chase a rep. */
 /* the rep (or seconds) target a planned block sets for an exercise on this date: "4 x 8-10" -> {lo:8,hi:10}, "3 x 30s" -> seconds.
-   Pyramids ("12/10/8") and "max" have no single target. */
+   Pyramids ("12/10/8"), "max", distances ("6 x 20m") and minutes have no single target. */
 function blockTarget(id,vd){
   for (const b of dayDef(vd).blocks) if ((BLOCKLIB[b.id]||[]).some(n=>exSlug(n)===id)){
-    const m=/—\s*\d+\s*x\s*(\d+)(?:\s*-\s*(\d+))?(s\b)?(?!\s*\/\s*\d)/.exec(b.l);
+    const m=/—\s*\d+\s*x\s*(\d+)(?!\d)(?:\s*-\s*(\d+)(?!\d))?(s\b)?(?!\s*\/\s*\d)(?!\s*(?:m|km|min|steps)\b)/.exec(b.l);   // distances and minutes are not rep targets
     return m?{lo:+m[1],hi:+(m[2]||m[1]),sec:!!m[3]}:null;
   }
   return null;
@@ -6376,7 +6376,7 @@ function ViewWeek(){
 }
 /* program picker, shared by Settings and first-run setup: focus chips, then programs easiest first */
 let progF='all';
-const progMeta = k => { const i=PROGRAMS[k].i; return `<span class="idots" role="img" aria-label="Intensity ${i} of 5">${[1,2,3,4,5].map(n=>`<i class="${n<=i?'on':''}"></i>`).join('')}</span> ${PROG_INT[i]} · ${progDays(k)} days a week · about ${progMin(k)} min`; };
+const progMeta = k => { const i=PROGRAMS[k].i; return `<span class="idots" role="img" aria-label="Intensity ${i} of 5">${[1,2,3,4,5,6].slice(0,Math.max(5,i)).map(n=>`<i class="${n>5?'over':n<=i?'on':''}"></i>`).join('')}</span> ${PROG_INT[i]} · ${progDays(k)} days a week · about ${progMin(k)} min`; };
 function progPickHTML(sel, fAct, row){
   const fs=[['all','All'],...PROG_FOCUS];
   const list=PROG_FOCUS.flatMap(([g,gl])=>{ const ks=Object.keys(PROGRAMS).filter(k=>PROGRAMS[k].g===g&&(progF==='all'||progF===g)).sort((a,b)=>PROGRAMS[a].i-PROGRAMS[b].i);
