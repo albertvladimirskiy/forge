@@ -87,4 +87,17 @@ module.exports = { name: 'Program library', tests: {
     a.equal(await page.$$eval('[data-act=setprog][data-v=bat] .idots i.over', x => x.length), 1, 'a sixth, off-scale dot');
     a.match(await page.evaluate(() => document.getElementById('app').textContent), /Beyond extreme · 6 days a week/);
   },
+
+  async 'a one-exercise block shows its set log with no second title or checkbox, and a logged set ticks the block'(page, a){
+    await page.evaluate(() => { S.swap[VD()] = 'five5_A'; S.meta.start = dkey(-60); view = 'today'; openBlock = 'train'; openBlock2 = null; cwOpen = null; render(); });
+    await page.click('[data-act=drill][data-v=five5_A_0]');
+    a.equal(await page.$$eval('.subblocks .xhead', x => x.length), 0, 'no repeated header inside the block');
+    a.ok(await page.$('.subblocks .xbody'), 'the set log is open');
+    await page.fill('[data-dr="barbell-back-squat|w"]', '135'); await page.fill('[data-dr="barbell-back-squat|r"]', '5');
+    await page.click('[data-act=w-log][data-v=barbell-back-squat]');
+    a.equal(await page.evaluate(() => S.days[VD()].blocks.five5_A_0), true, 'the block is ticked');
+    await page.evaluate(() => { S.swap[VD()] = 'd3'; openBlock2 = 'd3g'; render(); });         // a circuit block keeps a header per exercise
+    await page.click('[data-act=drill][data-v=d3g]'); await page.click('[data-act=drill][data-v=d3g]');
+    a.ok((await page.$$eval('.subblocks .xhead', x => x.length)) >= 3, 'multi-exercise blocks keep their headers');
+  },
 }};
