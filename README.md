@@ -208,7 +208,7 @@ by itself. It comes from the last time you logged that exercise anywhere. When t
 the bottom of the range; otherwise the same weight, aiming for one more rep per set; under the bottom of the range two sessions running at the
 same weight -> 10% lighter. Without a target it goes up after RPE 8 or less, or 8+ reps on 2+ sets with no drop-off, and holds after RPE 9.5+.
 Bodyweight exercises aim for one more rep per set (weight on a belt once the range is beaten), holds for 5 s longer. Steps are 5 lb (10 lb for
-barbell leg and hip lifts) or 2.5 kg (5 kg). Program lifts keep their own prescriptions (below). Anything typed in the boxes wins **SHARE WORKOUT SUMMARY** (and SHARE on past workouts) sends a plain
+barbell leg and hip lifts) or 2.5 kg (5 kg). Program lifts keep their own prescriptions (below). Anything typed in the boxes wins. **SHARE WORKOUT SUMMARY** (and SHARE on past workouts) sends a plain
 text recap through the share sheet or the clipboard.
 
 **Progression and a bad day.** Every program set remembers what the plan asked for that day. If you train lighter (say 135 when it
