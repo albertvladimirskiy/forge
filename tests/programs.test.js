@@ -69,4 +69,12 @@ module.exports = { name: 'Program library', tests: {
     await page.click('[data-act=ob-set][data-v=program][data-v2=cali3]');
     a.equal(await page.evaluate(() => obD.program), 'cali3');
   },
+
+  async 'tapping a block opens its set log straight away, no LOG tap'(page, a){
+    await page.evaluate(() => { S.swap[VD()] = 'five5_A'; S.meta.start = dkey(-60); view = 'today'; openBlock = 'train'; openBlock2 = null; render(); });
+    await page.click('[data-act=drill][data-v=five5_A_0]');
+    a.ok(await page.$('[data-act=w-log][data-v=barbell-back-squat]'), 'the squat set log is open');
+    a.ok(!(await page.$('[data-act=w-blkadd][data-v=barbell-back-squat]')), 'no LOG button in the way');
+    a.equal(await page.evaluate(() => extraTrain(VD())), 0, 'opening it logs nothing');
+  },
 }};

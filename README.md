@@ -206,7 +206,9 @@ shown when it's open, and as a one-liner when collapsed). Under LAST TIME a **TO
 by itself. It comes from the last time you logged that exercise anywhere. When the exercise belongs to a planned block with a rep target
 (every pre-built program, e.g. "4 x 8-10"), it is double progression: every top set at the top of the range -> one step heavier and back to
 the bottom of the range; otherwise the same weight, aiming for one more rep per set; under the bottom of the range two sessions running at the
-same weight -> 10% lighter. Without a target it goes up after RPE 8 or less, or 8+ reps on 2+ sets with no drop-off, and holds after RPE 9.5+.
+same weight -> 10% lighter. If the last session was clearly in a different rep range (2+ reps under the range, or 3+ over), the strength
+carries over instead of the weight: Epley to an estimated max and back to the bottom of the range, rounded down to a plate jump
+(185 lb x 5 -> 170 lb x 8 on an 8-10 plan). Opening a planned block opens its set log straight away; the LOG button is only a fallback. Without a target it goes up after RPE 8 or less, or 8+ reps on 2+ sets with no drop-off, and holds after RPE 9.5+.
 Bodyweight exercises aim for one more rep per set (weight on a belt once the range is beaten), holds for 5 s longer. Steps are 5 lb (10 lb for
 barbell leg and hip lifts) or 2.5 kg (5 kg). Program lifts keep their own prescriptions (below). Anything typed in the boxes wins. **SHARE WORKOUT SUMMARY** (and SHARE on past workouts) sends a plain
 text recap through the share sheet or the clipboard.

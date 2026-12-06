@@ -3319,6 +3319,10 @@ function nextWeightHint(id,vd){
   const incKg=isImp() ? (lower?10:5)/2.20462 : (lower?5:2.5);
   const nxt=topW+incKg, rpeTxt=hard?` at RPE ${hard}`:'';
   if (hard>=9.5) return {mode:'repeat',w:topW,r:tg?tg.lo:minR,text:`Repeat ${fmtW(topW)}: the top set was RPE ${hard}. Own it before adding weight.`};
+  if (tg&&!tg.sec&&(minR<=tg.lo-2||minR>=tg.hi+3)){   // last time was a different rep range: carry the strength over, not the weight
+    const st=isImp()?5/2.20462:2.5, w=Math.floor(topW*(1+Math.min(minR,20)/30)/(1+tg.lo/30)/st+1e-6)*st;   // Epley there and back (counted to 20 reps here, not e1rm's 10), rounded down to a plate jump
+    if (w>0) return {mode:w>topW?'up':'down',w,r:tg.lo,text:`${fmtW(topW)} × ${minR} last time is about ${fmtW(w)} × ${tg.lo} for this plan's ${tg.lo}-${tg.hi} range.`};
+  }
   if (tg&&!tg.sec){
     if (minR>=tg.hi) return {mode:'up',w:nxt,r:tg.lo,text:`Every set hit ${tg.hi} at ${fmtW(topW)}. Up to ${fmtW(nxt)} × ${tg.lo} today.`};
     if (minR<tg.lo){ const prev=lastBefore(id,last.date), pw=prev&&workSets(prev.sets).filter(x=>Math.abs(x.w-topW)<=0.3);
@@ -7250,7 +7254,9 @@ function handleClick(e){
 
     /* ---- today ---- */
     case 'traintoggle': openBlock = openBlock==='train'?null:'train'; break;
-    case 'drill': openBlock2 = openBlock2===v?null:v; break;
+    case 'drill': openBlock2 = openBlock2===v?null:v;
+      if (openBlock2 && BLOCKLIB[v]){ const ids=BLOCKLIB[v].map(exSlug); ids.forEach(id=>wAct('w-blkadd',id)); cwOpen=ids[0]; }   // the set log opens with the block, no LOG tap
+      break;
     case 'block':
       if (v==='news') d.news=!d.news;
       else if (v==='mind') d.mind=!d.mind;
