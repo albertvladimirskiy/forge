@@ -202,8 +202,13 @@ picks the fewest plates that make the weight.
 
 More on custom workouts: **SUPERSET WITH NEXT** links an exercise to the one below it (link again for a circuit); logging a set
 moves to the partner and the rest timer waits for the last exercise of the group. Each exercise has a saved **note** (a cue
-shown when it's open, and as a one-liner when collapsed). Under LAST TIME a **NEXT TIME** line suggests a weight from your last
-working sets and RPE; it never changes anything by itself. **SHARE WORKOUT SUMMARY** (and SHARE on past workouts) sends a plain
+shown when it's open, and as a one-liner when collapsed). Under LAST TIME a **TODAY** line gives the suggestion, and the set boxes start at it, so the weight goes up
+by itself. It comes from the last time you logged that exercise anywhere. When the exercise belongs to a planned block with a rep target
+(every pre-built program, e.g. "4 x 8-10"), it is double progression: every top set at the top of the range -> one step heavier and back to
+the bottom of the range; otherwise the same weight, aiming for one more rep per set; under the bottom of the range two sessions running at the
+same weight -> 10% lighter. Without a target it goes up after RPE 8 or less, or 8+ reps on 2+ sets with no drop-off, and holds after RPE 9.5+.
+Bodyweight exercises aim for one more rep per set (weight on a belt once the range is beaten), holds for 5 s longer. Steps are 5 lb (10 lb for
+barbell leg and hip lifts) or 2.5 kg (5 kg). Program lifts keep their own prescriptions (below). Anything typed in the boxes wins **SHARE WORKOUT SUMMARY** (and SHARE on past workouts) sends a plain
 text recap through the share sheet or the clipboard.
 
 **Progression and a bad day.** Every program set remembers what the plan asked for that day. If you train lighter (say 135 when it

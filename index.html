@@ -3281,20 +3281,55 @@ function prFlags(id,date,sets){
 /* Custom workouts prescribe nothing, so this is only a hint read off the last session's working sets (never saved, never
    applied by itself). Rules, in order: a top-weight set at RPE 9.5+ means repeat; every set at the top weight reaching
    8+ reps with no drop-off (or the top set at RPE 8 or lower) means go up; otherwise repeat and chase a rep. */
+/* the rep (or seconds) target a planned block sets for an exercise on this date: "4 x 8-10" -> {lo:8,hi:10}, "3 x 30s" -> seconds.
+   Pyramids ("12/10/8") and "max" have no single target. */
+function blockTarget(id,vd){
+  for (const b of dayDef(vd).blocks) if ((BLOCKLIB[b.id]||[]).some(n=>exSlug(n)===id)){
+    const m=/—\s*\d+\s*x\s*(\d+)(?:\s*-\s*(\d+))?(s\b)?(?!\s*\/\s*\d)/.exec(b.l);
+    return m?{lo:+m[1],hi:+(m[2]||m[1]),sec:!!m[3]}:null;
+  }
+  return null;
+}
+/* What to do today, from the last time this exercise was logged anywhere. It prefills the set boxes, so the suggestion is the default.
+   With a block target it is double progression: every top set at the top of the range -> add weight, back to the bottom of the range;
+   under the bottom of the range two sessions running at the same weight -> 10% lighter. Without one: RPE, or 8+ reps with no drop-off.
+   Bodyweight: one more rep per set (weight on a belt once the range is beaten). Holds: 5 s longer. */
 function nextWeightHint(id,vd){
-  const E=exInfo(id); if (E.k!=='wr') return null;
-  const last=lastBefore(id,vd); if (!last) return null;
-  const ws=workSets(last.sets).filter(x=>x.w>0); if (!ws.length) return null;
-  const topW=Math.max(...ws.map(x=>x.w)), top=ws.filter(x=>Math.abs(x.w-topW)<=0.3);
+  const E=exInfo(id), last=lastBefore(id,vd); if (!last) return null;
+  const ws=workSets(last.sets); if (!ws.length) return null;
+  const tg=blockTarget(id,vd);
+  if (E.k==='time'){
+    const best=Math.max(...ws.map(x=>x.t||0)); if (!best) return null;
+    const t=tg&&tg.sec&&best<tg.lo?Math.min(best+5,tg.lo):best+5;
+    return {mode:'up',t,text:`Longest hold last time ${best} s. Aim for ${t} s today.`};
+  }
+  if (E.k==='bw'){
+    const reps=ws.map(x=>x.r||0), minR=Math.min(...reps), aw=Math.max(...ws.map(x=>x.w||0));
+    if (tg&&!tg.sec&&minR>=tg.hi){ const inc=(isImp()?5:2.5)/(isImp()?2.20462:1);
+      return {mode:'up',w:aw+inc,r:tg.lo,text:`Every set hit ${tg.hi}. Add ${fmtW(inc)} on a belt (or a harder version) and drop to ${tg.lo} reps.`}; }
+    const r=tg&&!tg.sec?Math.min(minR+1,tg.hi):minR+1;
+    return {mode:'up',w:aw||undefined,r,text:`Last time ${reps.join(', ')}. Aim for ${r} on every set today.`};
+  }
+  if (E.k!=='wr') return null;
+  const wsw=ws.filter(x=>x.w>0); if (!wsw.length) return null;
+  const topW=Math.max(...wsw.map(x=>x.w)), top=wsw.filter(x=>Math.abs(x.w-topW)<=0.3);
   const reps=top.map(x=>x.r), minR=Math.min(...reps), noDrop=top.length<2 || top[top.length-1].r>=top[0].r;
   const rpes=top.map(x=>x.rpe||0).filter(Boolean), hard=rpes.length?Math.max(...rpes):0;
   const lower=['quads','hams','glutes','lowback'].includes(E.mu) && E.eq==='barbell';
   const incKg=isImp() ? (lower?10:5)/2.20462 : (lower?5:2.5);
   const nxt=topW+incKg, rpeTxt=hard?` at RPE ${hard}`:'';
-  if (hard>=9.5) return {mode:'repeat',w:topW,text:`Repeat ${fmtW(topW)}: the top set was RPE ${hard}. Own it before adding weight.`};
-  if (hard && hard<=8 && minR>=5) return {mode:'up',w:nxt,text:`${fmtW(topW)} × ${reps.join(', ')}${rpeTxt}. Room to add: try ${fmtW(nxt)}.`};
-  if (!hard && top.length>=2 && minR>=8 && noDrop) return {mode:'up',w:nxt,text:`${top.length} sets at ${fmtW(topW)}, all ${minR}+ reps, no drop-off. Try ${fmtW(nxt)}.`};
-  return {mode:'repeat',w:topW,text:`Repeat ${fmtW(topW)} (${reps.join(', ')} last time). Add a rep before adding weight.${!hard&&minR<8?' Log RPE on heavy sets to get a go-up signal.':''}`};
+  if (hard>=9.5) return {mode:'repeat',w:topW,r:tg?tg.lo:minR,text:`Repeat ${fmtW(topW)}: the top set was RPE ${hard}. Own it before adding weight.`};
+  if (tg&&!tg.sec){
+    if (minR>=tg.hi) return {mode:'up',w:nxt,r:tg.lo,text:`Every set hit ${tg.hi} at ${fmtW(topW)}. Up to ${fmtW(nxt)} × ${tg.lo} today.`};
+    if (minR<tg.lo){ const prev=lastBefore(id,last.date), pw=prev&&workSets(prev.sets).filter(x=>Math.abs(x.w-topW)<=0.3);
+      if (pw&&pw.length&&Math.min(...pw.map(x=>x.r))<tg.lo){ const st=isImp()?5/2.20462:2.5, down=Math.round(topW*0.9/st)*st;   // to the nearest plate jump
+        return {mode:'down',w:down,r:tg.lo,text:`Under ${tg.lo} reps at ${fmtW(topW)} two sessions running. Back off to ${fmtW(down)} and build up again.`}; } }
+    const r=Math.max(tg.lo,Math.min(minR+1,tg.hi));
+    return {mode:'repeat',w:topW,r,text:`${fmtW(topW)} × ${reps.join(', ')} last time. Same weight, aim for ${r} on every set; at ${tg.hi} the weight goes up.`};
+  }
+  if (hard && hard<=8 && minR>=5) return {mode:'up',w:nxt,r:minR,text:`${fmtW(topW)} × ${reps.join(', ')}${rpeTxt}. Room to add: ${fmtW(nxt)} today.`};
+  if (!hard && top.length>=2 && minR>=8 && noDrop) return {mode:'up',w:nxt,r:minR,text:`${top.length} sets at ${fmtW(topW)}, all ${minR}+ reps, no drop-off. Up to ${fmtW(nxt)} today.`};
+  return {mode:'repeat',w:topW,r:minR+1,text:`Repeat ${fmtW(topW)} (${reps.join(', ')} last time) and add a rep before adding weight.${!hard&&minR<8?' Log RPE on heavy sets to get a go-up signal.':''}`};
 }
 
 /* ---------- search ---------- */
@@ -3501,7 +3536,8 @@ function prefill(id,vd){
   const E=exInfo(id), cw=S.cust[vd], today=(cw&&cw.sets[id])||[];
   const tw=workSets(today);
   let src=tw.length?tw[tw.length-1]:null;
-  if (!src){ const l=lastBefore(id,vd); if (l) src=workSets(l.sets)[0]||l.sets[0]; }
+  if (!src){ const l=lastBefore(id,vd); if (l) src=workSets(l.sets)[0]||l.sets[0];
+    const h=src&&nextWeightHint(id,vd); if (h) src={...src,...(h.w!=null?{w:h.w}:{}),...(h.r!=null?{r:h.r}:{}),...(h.t!=null?{t:h.t}:{})}; }   // the suggestion is the default; sets later in the day follow the last one logged
   if (!src) return {};
   const o={};
   if (E.k==='wr'||E.k==='carry'||(E.k==='bw'&&src.w>0)) o.w=wIn(src.w);
@@ -3773,7 +3809,7 @@ function exCardHTML(cw,id,idx,vd){
     ? `<div class="bench"><div class="benchl">${svg('rot',10,'var(--steel)')} LAST TIME · ${esc(shortDate(last.date))}</div>
         <div class="benchv">${(workSets(last.sets).length?workSets(last.sets):last.sets).map((s,i)=>`<span class="${i===workSets(sets).length?'cur':''}">${esc(fmtSet(E.k,s))}</span>`).join('')}</div>
         ${bestHere?`<div class="benchb">BEST · ${esc(bestHere)}</div>`:''}
-        ${(()=>{ const h=nextWeightHint(id,vd); return h?`<div class="benchn ${h.mode}"><b>NEXT TIME</b> · ${esc(h.text)}${h.mode==='up'?` <button class="chip" data-act="w-usenext" data-v="${id}">USE ${esc(fmtW(h.w))}</button>`:''}</div>`:''; })()}</div>`
+        ${(()=>{ const h=nextWeightHint(id,vd); return h?`<div class="benchn ${h.mode}"><b>TODAY</b> · ${esc(h.text)}${h.mode!=='repeat'&&h.w!=null&&E.k==='wr'?` <button class="chip" data-act="w-usenext" data-v="${id}">USE ${esc(fmtW(h.w))}</button>`:''}</div>`:''; })()}</div>`
     : `<div class="bench"><div class="benchl">${svg('target',10,'var(--amber)')} FIRST TIME</div>
         <div class="benchv"><span>Whatever you log here becomes the benchmark next time.</span></div></div>`;
   const rows=sets.map((s,i)=>`<div class="setrow${hitCls(vd,id,i)}">${prs[i]?svg('award',12,'var(--amber)'):`<span class="setn">${s.wu?'W':i+1}</span>`}
